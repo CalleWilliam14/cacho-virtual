@@ -86,6 +86,31 @@ export class GameEngine {
     return this.dormidaWinner;
   }
 
+  resignCurrentPlayer(): Player {
+    this.ensureTurnActive();
+
+    const resignedIndex = this.currentPlayerIndex;
+    const resignedPlayer = this.players[resignedIndex];
+    this.players.splice(resignedIndex, 1);
+    this.dice = [];
+    this.firstRoll = true;
+    this.hasRolled = false;
+    this.hasRerolled = false;
+    this.hasFlipped = false;
+
+    if (this.players.length === 1) {
+      this.currentPlayerIndex = 0;
+      this.finished = true;
+      return resignedPlayer;
+    }
+
+    this.currentPlayerIndex =
+      (resignedIndex - 1 + this.players.length) % this.players.length;
+    this.advanceTurn();
+
+    return resignedPlayer;
+  }
+
   rollInitialDice(): RollResult {
     this.ensureTurnActive();
     if (this.hasRolled) {
@@ -120,11 +145,13 @@ export class GameEngine {
       }
     }
 
-    if (uniqueIndices.length > 0) {
-      this.firstRoll = false;
-      for (const idx of uniqueIndices) {
-        this.dice[idx] = this.die.getValue();
-      }
+    if (uniqueIndices.length === 0) {
+      throw new Error('Selecciona al menos un dado para el segundo lanzamiento');
+    }
+
+    this.firstRoll = false;
+    for (const idx of uniqueIndices) {
+      this.dice[idx] = this.die.getValue();
     }
 
     this.hasRerolled = true;
@@ -157,6 +184,16 @@ export class GameEngine {
 
     this.hasFlipped = true;
     return [...this.dice];
+  }
+
+  keepCurrentDice(): void {
+    this.ensureTurnActive();
+    if (!this.hasRolled || (!this.canReroll() && !this.canFlip())) {
+      throw new Error('No puedes mantener los dados en este momento');
+    }
+
+    this.hasRerolled = true;
+    this.hasFlipped = true;
   }
 
   getAvailableScores(): ScoreOption[] {
@@ -225,7 +262,7 @@ export class GameEngine {
   }
 
   private ensureGameStarted(): void {
-    if (this.players.length < 2) {
+    if (this.players.length === 0) {
       throw new Error('El juego no ha sido iniciado');
     }
   }

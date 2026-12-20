@@ -143,6 +143,10 @@ export class ScoreChart {
     return SCORE_CELLS.filter((cell) => this._grid[cell.row][cell.col] === 0);
   }
 
+  getCells(): CellOption[] {
+    return SCORE_CELLS.map((cell) => ({ ...cell }));
+  }
+
   isComplete(): boolean {
     return this.getEmptyCells().length === 0;
   }
